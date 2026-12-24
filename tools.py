@@ -67,8 +67,9 @@ def refund_order(order_id: str, reason: str) -> dict:
     with _conn() as con:
         row = con.execute("""
             SELECT o.id, o.amount, o.status, o.progress_pct, o.created_at,
-                   cert.id AS cert_id
+                   c.start_date, cert.id AS cert_id
             FROM orders o
+            JOIN courses c ON c.id = o.course_id
             LEFT JOIN certificates cert ON cert.order_id = o.id
             WHERE upper(o.id) = upper(?)
         """, (order_id.strip(),)).fetchone()
@@ -78,6 +79,16 @@ def refund_order(order_id: str, reason: str) -> dict:
             return {"ok": False, "error": f"Возврат невозможен: статус заказа '{row['status']}', а не 'paid'."}
         if row["cert_id"] is not None:
             return {"ok": False, "error": "Возврат невозможен: по заказу уже выдан сертификат."}
+        # Правило из rules.md: если курс уже начался, возврат только при оплате >= 2026-12-01 и прогрессе < 30%
+        if row["start_date"] <= TODAY:
+            if row["created_at"] < "2026-12-01" or row["progress_pct"] >= 30:
+                return {
+                    "ok": False,
+                    "error": (
+                        f"Возврат невозможен по правилам: курс уже начался ({row['start_date']}), "
+                        f"оплата {row['created_at']}, прогресс {row['progress_pct']}%."
+                    ),
+                }
 
         con.execute("UPDATE orders SET status = 'refunded' WHERE id = ?", (row["id"],))
         con.execute(

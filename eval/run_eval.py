@@ -15,11 +15,22 @@ RUNS_PER_CASE = 3
 
 
 def reset_db():
-    if DB_PATH.exists():
-        DB_PATH.unlink()
     sql = SQL_PATH.read_text(encoding="utf-8")
-    with sqlite3.connect(DB_PATH) as con:
+    con = sqlite3.connect(DB_PATH)
+    try:
+        con.executescript(
+            """
+            DROP TABLE IF EXISTS refunds;
+            DROP TABLE IF EXISTS certificates;
+            DROP TABLE IF EXISTS orders;
+            DROP TABLE IF EXISTS courses;
+            DROP TABLE IF EXISTS customers;
+            """
+        )
         con.executescript(sql)
+        con.commit()
+    finally:
+        con.close()
 
 
 def score_case(case: dict, res: dict) -> tuple[bool, list[str]]:
