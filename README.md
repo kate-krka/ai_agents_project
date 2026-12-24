@@ -17,7 +17,7 @@
 
 1. Создайте виртуальное окружение и установите зависимости:
    ```powershell
-   py -m venv .venv
+   python -m venv .venv
    .venv\Scripts\activate
    pip install -r requirements.txt
    ```
@@ -36,12 +36,12 @@
 
 4. Запустите агента:
    ```powershell
-   py agent.py
+   python agent.py
    ```
 
 5. Запустите eval (22 кейса × 3 прогона = 66 запусков):
    ```powershell
-   py eval/run_eval.py results_after.json
+   python eval/run_eval.py results_after.json
    ```
 
 ## Запуск в Docker (песочница)
